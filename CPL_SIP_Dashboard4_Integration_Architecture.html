@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CPL SIP Dashboard 4 - Integration Architecture</title>
+<style>
+  :root {
+    --blue: #C55A00; --blue-l: #FEF0E6; --blue-t: #F5B680;
+    --purple: #4527A0; --purple-l: #EDE7F6; --purple-t: #B39DDB;
+    --teal: #1B5E20; --teal-l: #E8F5E9; --teal-t: #81C784;
+    --red: #B71C1C; --red-l: #FFEBEE; --red-t: #EF9A9A;
+    --coral: #01579B; --coral-l: #E3F2FD; --coral-t: #81D4FA;
+    --green: #004D40; --green-l: #E0F2F1; --green-t: #80CBC4;
+    --amber: #7A4700; --amber-l: #FFF4DE; --amber-t: #E3B55C;
+    --navy: #1A2B4A;
+    --bg: #F7F6F2;
+    --border: #E2E0D8;
+    --text: #1A1A18;
+    --muted: #6B6A65;
+    --white: #FFFFFF;
+    --font: 'DM Sans', 'Inter', 'Segoe UI', Arial, sans-serif;
+    --mono: 'DM Mono', 'SFMono-Regular', Consolas, monospace;
+    --radius: 12px;
+    --radius-lg: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  .topbar {
+    height: 54px;
+    background: var(--navy);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    background: var(--blue);
+    color: #fff;
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+  }
+  .top-title { font-size: 13px; font-weight: 700; }
+  .top-sub { font-size: 11px; opacity: 0.62; margin-left: 4px; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; font-size: 11px; }
+  .status-pill {
+    background: rgba(129,199,132,0.18);
+    border: 1px solid rgba(129,199,132,0.38);
+    color: #B8E0BB;
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-weight: 700;
+  }
+  .avatar {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--coral);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800;
+  }
+
+  .demo-banner {
+    background: var(--purple-l);
+    color: var(--purple);
+    padding: 7px 24px;
+    text-align: center;
+    border-bottom: 1px solid var(--purple-t);
+    font-size: 11px;
+  }
+
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 26px 24px 34px;
+  }
+
+  .page-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    align-items: flex-start;
+    margin-bottom: 18px;
+  }
+  .eyebrow {
+    color: var(--blue);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  h1 { color: var(--navy); font-size: 25px; line-height: 1.22; margin-bottom: 6px; }
+  .lead { color: var(--muted); line-height: 1.55; max-width: 780px; font-size: 13px; }
+  .decision-box {
+    min-width: 270px;
+    background: var(--teal-l);
+    border: 1px solid var(--teal-t);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+  }
+  .decision-label {
+    font-size: 10px;
+    color: var(--teal);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    font-weight: 800;
+    margin-bottom: 5px;
+  }
+  .decision-main { color: var(--teal); font-size: 19px; font-weight: 800; line-height: 1.15; }
+  .decision-sub { color: #2A6A2C; font-size: 11px; line-height: 1.45; margin-top: 5px; }
+
+  .simple-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 24px; }
+  .simple-nav a, .simple-nav button {
+    text-decoration: none;
+    color: var(--navy);
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: var(--font);
+  }
+  .simple-nav a:hover, .simple-nav button:hover { border-color: var(--blue-t); color: var(--blue); }
+  .simple-nav button.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 28px 0 13px; }
+  .section-head h2 { color: var(--navy); font-size: 13px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
+  .section-meta { color: var(--muted); font-size: 11px; }
+
+  .story-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .story-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--blue);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    min-height: 145px;
+    transition: transform .12s, box-shadow .12s, opacity .12s;
+  }
+  .story-card:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,0.05); }
+  .story-card.sap { border-left-color: var(--amber); background: linear-gradient(180deg, #fff 0%, var(--amber-l) 100%); }
+  .story-card.crm { border-left-color: var(--green); background: linear-gradient(180deg, #fff 0%, var(--green-l) 100%); }
+  .story-card.portal { border-left-color: var(--coral); background: linear-gradient(180deg, #fff 0%, var(--coral-l) 100%); }
+  .story-card.gmg { border-left-color: var(--purple); background: linear-gradient(180deg, #fff 0%, var(--purple-l) 100%); }
+  .story-label { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .story-title { font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 6px; line-height: 1.25; }
+  .story-copy { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .story-kpi { margin-top: 10px; font-family: var(--mono); font-size: 12px; font-weight: 800; color: var(--navy); }
+
+  .architecture-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.02);
+    overflow: hidden;
+  }
+  .arch-helper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+  .arch-helper-main { color: var(--navy); font-weight: 800; font-size: 14px; }
+  .arch-helper-sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 10px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .dot.sap { background: var(--amber); }
+  .dot.crm { background: var(--green); }
+  .dot.portal { background: var(--coral); }
+  .dot.gmg { background: var(--purple); }
+  .dot.api { background: #6B6A65; }
+
+  .diagram-wrap { width: 100%; overflow-x: auto; padding: 4px 2px 2px; }
+  svg { max-width: 100%; height: auto; min-width: 980px; }
+  .lane-label { fill: #fff; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+  .node-title { fill: #1A2B4A; font-size: 13px; font-weight: 800; }
+  .node-sub { fill: #6B6A65; font-size: 10px; }
+  .node-kpi { fill: #1A2B4A; font-size: 10px; font-family: var(--mono); font-weight: 700; }
+  .tag-text { fill: #fff; font-size: 9px; font-weight: 800; letter-spacing: .06em; }
+  .arrow-text { fill: #6B6A65; font-size: 9px; font-weight: 700; }
+  .flow-line { stroke: #2E5676; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+  .flow-line.api { stroke: #6B6A65; stroke-dasharray: 6 5; marker-end: url(#arrowGray); }
+  .flow-line.approved { stroke: #1B5E20; stroke-width: 2.4; marker-end: url(#arrowGreen); }
+  .flow-line.reject { stroke: #B71C1C; stroke-dasharray: 7 5; marker-end: url(#arrowRed); }
+  .layer-fade .node-group, .layer-fade .flow-line, .layer-fade .arrow-text { opacity: .25; }
+  .layer-fade .focus { opacity: 1; }
+  .node-group { transition: opacity .15s; }
+
+  .explainer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .plain-box {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+  }
+  .plain-box.tint { background: linear-gradient(180deg, #fff 0%, var(--blue-l) 100%); border-left: 4px solid var(--blue); }
+  .plain-box h3 { color: var(--navy); font-size: 15px; margin-bottom: 10px; }
+  .plain-box p { color: var(--muted); font-size: 12px; line-height: 1.58; margin-bottom: 10px; }
+  .plain-list { list-style: none; display: grid; gap: 8px; }
+  .plain-list li { display: flex; align-items: flex-start; gap: 8px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .bullet {
+    width: 19px; height: 19px; border-radius: 50%;
+    background: var(--navy); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 10px; font-weight: 800;
+  }
+  .bullet.good { background: var(--teal); }
+  .bullet.warn { background: var(--blue); }
+
+  .connection-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: #fff;
+  }
+  .connection-table th {
+    background: var(--navy);
+    color: #fff;
+    padding: 10px 11px;
+    font-size: 10px;
+    text-align: left;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .connection-table td {
+    border-top: 1px solid var(--border);
+    padding: 12px 11px;
+    font-size: 12px;
+    line-height: 1.45;
+    vertical-align: top;
+    color: var(--muted);
+  }
+  .connection-table tr:first-child td { border-top: none; }
+  .conn-name { color: var(--navy); font-weight: 800; }
+  .badge {
+    display: inline-block;
+    border-radius: 20px;
+    padding: 3px 8px;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .badge.sap { background: var(--amber); }
+  .badge.crm { background: var(--green); }
+  .badge.portal { background: var(--coral); }
+  .badge.gmg { background: var(--purple); }
+  .badge.api { background: #6B6A65; }
+  .badge.good { background: var(--teal); }
+
+  .cards-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .impact-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    border-left: 4px solid var(--gray, #B0BEC5);
+  }
+  .impact-card.blue { border-left-color: var(--blue); background: linear-gradient(180deg, #fff 0%, var(--blue-l) 100%); }
+  .impact-card.teal { border-left-color: var(--teal); background: linear-gradient(180deg, #fff 0%, var(--teal-l) 100%); }
+  .impact-card.coral { border-left-color: var(--coral); background: linear-gradient(180deg, #fff 0%, var(--coral-l) 100%); }
+  .impact-number { font-family: var(--mono); color: var(--navy); font-size: 24px; font-weight: 800; margin-bottom: 5px; }
+  .impact-title { font-size: 13px; font-weight: 800; color: var(--navy); margin-bottom: 5px; }
+  .impact-copy { font-size: 12px; color: var(--muted); line-height: 1.48; }
+
+  .before-after {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .state-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+  }
+  .state-card.before { border-top: 4px solid var(--red); }
+  .state-card.after { border-top: 4px solid var(--teal); }
+  .state-card h3 { font-size: 15px; color: var(--navy); margin-bottom: 12px; }
+  .state-row {
+    display: grid;
+    grid-template-columns: 38px 1fr;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px dashed var(--border);
+  }
+  .state-row:first-of-type { border-top: none; padding-top: 0; }
+  .state-icon {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 900;
+    background: var(--red);
+  }
+  .after .state-icon { background: var(--teal); }
+  .state-main { color: var(--navy); font-weight: 800; font-size: 12px; }
+  .state-sub { color: var(--muted); font-size: 11px; line-height: 1.45; margin-top: 2px; }
+
+  .control-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .control-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+  }
+  .control-icon {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: var(--navy);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 10px;
+    font-weight: 900;
+  }
+  .control-title { color: var(--navy); font-size: 13px; font-weight: 800; margin-bottom: 5px; }
+  .control-copy { color: var(--muted); font-size: 11px; line-height: 1.45; }
+
+  .footer-note {
+    margin-top: 30px;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  @media (max-width: 980px) {
+    .page-head, .before-after, .explainer-grid { grid-template-columns: 1fr; display: grid; }
+    .story-strip, .cards-3, .control-grid { grid-template-columns: 1fr 1fr; }
+    .decision-box { min-width: 0; }
+  }
+  @media (max-width: 680px) {
+    .topbar { height: auto; align-items: flex-start; gap: 8px; padding: 12px 14px; }
+    .topbar, .topbar-left, .topbar-right { flex-direction: column; }
+    .page { padding: 20px 14px 28px; }
+    .story-strip, .cards-3, .control-grid { grid-template-columns: 1fr; }
+    h1 { font-size: 22px; }
+    .connection-table { display: block; overflow-x: auto; }
+  }
+
+  @media print {
+    .topbar, .demo-banner, .simple-nav { display: none; }
+    .page { max-width: 100%; padding: 10px; }
+    .architecture-card, .plain-box, .impact-card, .state-card, .control-card { break-inside: avoid; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="logo">CPL · SIP</span>
+    <span class="top-title">Integration Architecture</span>
+    <span class="top-sub">/ Layer 4 — How SAP, CRM, Portal & GMG connect</span>
+  </div>
+  <div class="topbar-right">
+    <span class="status-pill">Architecture mockup · Board friendly</span>
+    <div class="avatar">IT</div>
+  </div>
+</div>
+
+<div class="demo-banner">
+  <strong>Layer 4 Mockup</strong> — A simple architecture view showing how the three SIP layers and GMG work together without replacing SAP.
+</div>
+
+<div class="page">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Fourth Dashboard</div>
+      <h1>CPL SIP Integration Architecture</h1>
+      <p class="lead">
+        This view explains the full system in one screen: <strong>SAP remains the system of record</strong>, Zoho CRM manages sales workflow, the client portal manages approvals, and GMG provides objective colour data. The systems exchange information through controlled API links.
+      </p>
+    </div>
+    <div class="decision-box">
+      <div class="decision-label">Simple message for management</div>
+      <div class="decision-main">No new ERP required</div>
+      <div class="decision-sub">SIP adds visibility and client collaboration on top of CPL's existing SAP S/4HANA backbone.</div>
+    </div>
+  </div>
+
+  <div class="simple-nav">
+    <a href="#architecture">Architecture</a>
+    <a href="#connections">Connections</a>
+    <a href="#impact">Why it matters</a>
+    <a href="#controls">Controls</a>
+    <button id="btn-all" class="active" onclick="focusLayer('all')">Show all</button>
+    <button onclick="focusLayer('sap')">SAP</button>
+    <button onclick="focusLayer('crm')">CRM</button>
+    <button onclick="focusLayer('portal')">Portal</button>
+    <button onclick="focusLayer('gmg')">GMG</button>
+  </div>
+
+  <div class="section-head">
+    <h2>1. The four building blocks</h2>
+    <div class="section-meta">One role per system · no duplicated ownership</div>
+  </div>
+
+  <div class="story-strip">
+    <div class="story-card sap">
+      <div class="story-label">Layer 1</div>
+      <div class="story-title">SAP Custom Module</div>
+      <div class="story-copy">Captures sample job ID, material cost, labour, machine time, waste and conversion result.</div>
+      <div class="story-kpi">System of record</div>
+    </div>
+    <div class="story-card crm">
+      <div class="story-label">Layer 2</div>
+      <div class="story-title">Zoho CRM</div>
+      <div class="story-copy">Controls sample intake, sales handoffs, follow-ups, production status and sample-to-order conversion.</div>
+      <div class="story-kpi">Sales workflow</div>
+    </div>
+    <div class="story-card portal">
+      <div class="story-label">Layer 3</div>
+      <div class="story-title">Client Portal</div>
+      <div class="story-copy">Gives clients status visibility, digital shade card approval, feedback forms and approved shade repository.</div>
+      <div class="story-kpi">Client experience</div>
+    </div>
+    <div class="story-card gmg">
+      <div class="story-label">Recommended acquisition</div>
+      <div class="story-title">GMG Colour</div>
+      <div class="story-copy">Produces Delta-E reports so colour approval becomes objective instead of subjective physical comparison.</div>
+      <div class="story-kpi">Colour accuracy</div>
+    </div>
+  </div>
+
+  <div class="section-head" id="architecture">
+    <h2>2. Architecture diagram</h2>
+    <div class="section-meta">Follow the arrows from sample request to production order</div>
+  </div>
+
+  <div class="architecture-card">
+    <div class="arch-helper">
+      <div>
+        <div class="arch-helper-main">One connected sampling flow</div>
+        <div class="arch-helper-sub">Solid arrows show business flow. Dashed arrows show API/system data exchange.</div>
+      </div>
+      <div class="legend">
+        <span><i class="dot portal"></i> Client Portal</span>
+        <span><i class="dot crm"></i> CRM</span>
+        <span><i class="dot sap"></i> SAP</span>
+        <span><i class="dot gmg"></i> GMG</span>
+        <span><i class="dot api"></i> API link</span>
+      </div>
+    </div>
+
+    <div class="diagram-wrap">
+      <svg id="arch-svg" viewBox="0 0 1120 590" role="img" aria-label="CPL SIP integration architecture diagram">
+        <defs>
+          <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#2E5676"></path>
+          </marker>
+          <marker id="arrowGray" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#6B6A65"></path>
+          </marker>
+          <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#1B5E20"></path>
+          </marker>
+          <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#B71C1C"></path>
+          </marker>
+          <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.14"/>
+          </filter>
+        </defs>
+
+        <!-- lanes -->
+        <rect x="0" y="0" width="1120" height="120" fill="#EDF4FA"></rect>
+        <rect x="0" y="120" width="1120" height="120" fill="#F1F9F7"></rect>
+        <rect x="0" y="240" width="1120" height="170" fill="#FFF8EC"></rect>
+        <rect x="0" y="410" width="1120" height="130" fill="#F5F0FB"></rect>
+        <rect x="0" y="0" width="62" height="120" fill="#01579B"></rect>
+        <rect x="0" y="120" width="62" height="120" fill="#004D40"></rect>
+        <rect x="0" y="240" width="62" height="170" fill="#7A4700"></rect>
+        <rect x="0" y="410" width="62" height="130" fill="#4527A0"></rect>
+        <text x="31" y="65" class="lane-label" text-anchor="middle" transform="rotate(-90 31 65)">CLIENT</text>
+        <text x="31" y="184" class="lane-label" text-anchor="middle" transform="rotate(-90 31 184)">SALES</text>
+        <text x="31" y="325" class="lane-label" text-anchor="middle" transform="rotate(-90 31 325)">SAP / OPS</text>
+        <text x="31" y="480" class="lane-label" text-anchor="middle" transform="rotate(-90 31 480)">GMG</text>
+        <line x1="62" y1="120" x2="1120" y2="120" stroke="#D4D1C8"></line>
+        <line x1="62" y1="240" x2="1120" y2="240" stroke="#D4D1C8"></line>
+        <line x1="62" y1="410" x2="1120" y2="410" stroke="#D4D1C8"></line>
+
+        <!-- nodes -->
+        <g class="node-group portal" data-layer="portal">
+          <rect x="90" y="28" width="155" height="72" rx="10" fill="#FFFFFF" stroke="#81D4FA" stroke-width="1.8" filter="url(#shadow)"></rect>
+          <rect x="98" y="20" width="48" height="18" rx="4" fill="#01579B"></rect>
+          <text x="122" y="33" class="tag-text" text-anchor="middle">PORTAL</text>
+          <text x="167" y="54" class="node-title" text-anchor="middle">1. Client Brief</text>
+          <text x="167" y="72" class="node-sub" text-anchor="middle">SKU + substrate + artwork</text>
+          <text x="167" y="88" class="node-kpi" text-anchor="middle">No WhatsApp request</text>
+        </g>
+
+        <g class="node-group crm" data-layer="crm">
+          <rect x="300" y="145" width="165" height="72" rx="10" fill="#FFFFFF" stroke="#80CBC4" stroke-width="1.8" filter="url(#shadow)"></rect>
+          <rect x="308" y="137" width="38" height="18" rx="4" fill="#004D40"></rect>
+          <text x="327" y="150" class="tag-text" text-anchor="middle">CRM</text>
+          <text x="382" y="171" class="node-title" text-anchor="middle">2. Sales Intake</text>
+          <text x="382" y="189" class="node-sub" text-anchor="middle">KAM reviews and submits</text>
+          <text x="382" y="205" class="node-kpi" text-anchor="middle">Auto SAP job request</text>
+        </g>
+
+        <g class="node-group sap" data-layer="sap">
+          <rect x="515" y="265" width="170" height="82" rx="10" fill="#FFFFFF" stroke="#E3B55C" stroke-width="1.8" filter="url(#shadow)"></rect>
+          <rect x="523" y="257" width="38" height="18" rx="4" fill="#7A4700"></rect>
+          <text x="542" y="270" class="tag-text" text-anchor="middle">SAP</text>
+          <text x="600" y="291" class="node-title" text-anchor="middle">3. Job ID + BOM</text>
+          <text x="600" y="309" class="node-sub" text-anchor="middle">Material, machine, labour</text>
+          <text x="600" y="325" class="node-kpi" text-anchor="middle">Cost captured per sample</text>
+          <text x="600" y="341" class="node-kpi" text-anchor="middle">Waste logged by job</text>
+        </g>
+
+        <g class="node-group gmg" data-layer="gmg">
+          <rect x="515" y="445" width="170" height="72" rx="10" fill="#FFFFFF" stroke="#B39DDB" stroke-width="1.8" filter="url(#shadow)"></rect>
+          <rect x="523" y="437" width="42" height="18" rx="4" fill="#4527A0"></rect>
+          <text x="544" y="450" class="tag-text" text-anchor="middle">GMG</text>
+          <text x="600" y="471" class="node-title" text-anchor="middle">4. Colour Report</text>
+          <text x="600" y="489" class="node-sub" text-anchor="middle">Delta-E measured</text>
+          <text x="600" y="505" class="node-kpi" text-anchor="middle">Objective pass / fail</text>
+        </g>
+
+        <g class="node-group portal" data-layer="portal">
+          <rect x="740" y="28" width="170" height="82" rx="10" fill="#FFFFFF" stroke="#81D4FA" stroke-width="1.8" filter="url(#shadow)"></rect>
+          <rect x="748" y="20" width="48" height="18" rx="4" fill="#01579B"></rect>
+          <text x="772" y="33" class="tag-text" text-anchor="middle">PORTAL</text>
+          <text x="825" y="54" class="node-title" text-anchor="middle">5. Client Review</text>
+          <text x="825" y="72" class="node-sub" text-anchor="middle">Shade card + GMG report</text>
+          <text x="825" y="88" class="node-kpi" text-anchor="middle">7-day SLA enforced</text>
+          <text x="825" y="104" class="node-kpi" text-anchor="middle">Timestamped sign-off</text>
+        </g>
+
+        <g class="node-group sap crm" data-layer="sap crm">
+          <rect x="945" y="145" width="145" height="72" rx="10" fill="#FFFFFF" stroke="#80CBC4" stroke-width="1.8" filter="url(#shadow)"></rect>
+          <rect x="953" y="137" width="76" height="18" rx="4" fill="#004D40"></rect>
+          <text x="991" y="150" class="tag-text" text-anchor="middle">CRM + SAP</text>
+          <text x="1017" y="171" class="node-title" text-anchor="middle">6. Convert?</text>
+          <text x="1017" y="189" class="node-sub" text-anchor="middle">Order or targeted fix</text>
+          <text x="1017" y="205" class="node-kpi" text-anchor="middle">Conversion tracked</text>
+        </g>
+
+        <g class="node-group sap" data-layer="sap">
+          <rect x="745" y="287" width="160" height="58" rx="10" fill="#FFFFFF" stroke="#E3B55C" stroke-width="1.8" filter="url(#shadow)"></rect>
+          <rect x="753" y="279" width="38" height="18" rx="4" fill="#7A4700"></rect>
+          <text x="772" y="292" class="tag-text" text-anchor="middle">SAP</text>
+          <text x="825" y="313" class="node-title" text-anchor="middle">Fiori Dashboards</text>
+          <text x="825" y="331" class="node-sub" text-anchor="middle">CFO + DGM visibility</text>
+        </g>
+
+        <!-- flow lines -->
+        <path class="flow-line portal crm focus portal crm" d="M245 64 C270 64, 270 181, 300 181"></path>
+        <text x="272" y="123" class="arrow-text" text-anchor="middle">sample brief</text>
+
+        <path class="flow-line api crm sap focus crm sap" d="M465 181 C500 181, 500 306, 515 306"></path>
+        <text x="495" y="238" class="arrow-text" text-anchor="middle">REST API</text>
+
+        <path class="flow-line sap gmg focus sap gmg" d="M600 347 L600 445"></path>
+        <text x="624" y="398" class="arrow-text">print target</text>
+
+        <path class="flow-line api gmg portal focus gmg portal" d="M685 481 C735 481, 740 170, 825 110"></path>
+        <text x="738" y="345" class="arrow-text" text-anchor="middle">Delta-E report</text>
+
+        <path class="flow-line approved portal crm sap focus portal crm sap" d="M910 69 C955 69, 950 181, 945 181"></path>
+        <text x="943" y="95" class="arrow-text" text-anchor="middle">approve</text>
+
+        <path class="flow-line api sap focus sap" d="M685 306 C710 306, 720 316, 745 316"></path>
+        <text x="714" y="300" class="arrow-text" text-anchor="middle">cost data</text>
+
+        <path class="flow-line api crm sap focus crm sap" d="M1017 217 C1017 378, 696 378, 685 324"></path>
+        <text x="888" y="392" class="arrow-text" text-anchor="middle">production order / loop status</text>
+
+        <path class="flow-line reject portal gmg sap focus portal gmg sap" d="M825 110 C825 550, 500 550, 600 517"></path>
+        <text x="756" y="562" class="arrow-text" text-anchor="middle">reject: 2-3x targeted fix only</text>
+
+        <!-- bottom metric strip -->
+        <rect x="86" y="552" width="990" height="24" rx="8" fill="#E8F5E9" stroke="#81C784"></rect>
+        <text x="581" y="568" text-anchor="middle" class="node-kpi">Future state target: cycle time 52 days to 25-35 days | iterations 35x to 2-3x | monthly cost Rs.11M to Rs.7-8M</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="section-head" id="connections">
+    <h2>3. What each connection means</h2>
+    <div class="section-meta">Plain-English API explanation</div>
+  </div>
+
+  <table class="connection-table">
+    <thead>
+      <tr>
+        <th>Connection</th>
+        <th>Data that moves</th>
+        <th>Why CPL needs it</th>
+        <th>Control</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="conn-name">Portal → CRM</span><br><span class="badge portal">Portal</span> <span class="badge crm">CRM</span></td>
+        <td>Client sample brief, artwork details, substrate requirement, feedback comments.</td>
+        <td>Replaces WhatsApp, email and verbal requests with one structured record.</td>
+        <td>Mandatory fields before a sample can start.</td>
+      </tr>
+      <tr>
+        <td><span class="conn-name">CRM → SAP</span><br><span class="badge crm">CRM</span> <span class="badge sap">SAP</span></td>
+        <td>Approved sample request, client name, SKU, priority, SAP job ID request.</td>
+        <td>Creates the missing link between sales activity and actual production cost.</td>
+        <td><span class="badge api">REST API</span> with SAP job ID returned to CRM.</td>
+      </tr>
+      <tr>
+        <td><span class="conn-name">SAP → CRM / Fiori</span><br><span class="badge sap">SAP</span></td>
+        <td>Production stage, material consumption, labour, machine time, waste and order conversion.</td>
+        <td>Stops sales officers from calling the factory floor for status updates.</td>
+        <td>Read-only status feed for sales; finance owns cost fields.</td>
+      </tr>
+      <tr>
+        <td><span class="conn-name">GMG → Portal</span><br><span class="badge gmg">GMG</span> <span class="badge portal">Portal</span></td>
+        <td>Delta-E score, pass/fail tolerance, measurement conditions and report file.</td>
+        <td>Turns colour approval from subjective comparison into objective measurement.</td>
+        <td>GMG report attached to every shade-card approval.</td>
+      </tr>
+      <tr>
+        <td><span class="conn-name">Portal → SAP / CRM</span><br><span class="badge good">Approved</span></td>
+        <td>Client sign-off, timestamp, approver name, revision or approval decision.</td>
+        <td>Creates an auditable handoff from sampling to commercial production.</td>
+        <td>Electronic approval lock before production order release.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="section-head" id="impact">
+    <h2>4. Why this architecture matters</h2>
+    <div class="section-meta">Each connection closes one current root cause</div>
+  </div>
+
+  <div class="cards-3">
+    <div class="impact-card blue">
+      <div class="impact-number">1</div>
+      <div class="impact-title">One job ID from start to finish</div>
+      <div class="impact-copy">The same sample request is visible in CRM, SAP, Fiori and the client portal. This creates per-job cost visibility.</div>
+    </div>
+    <div class="impact-card teal">
+      <div class="impact-number">7d</div>
+      <div class="impact-title">Client response SLA</div>
+      <div class="impact-copy">Portal review replaces uncontrolled 5-30 day feedback windows with reminders and timestamps.</div>
+    </div>
+    <div class="impact-card coral">
+      <div class="impact-number">2-3x</div>
+      <div class="impact-title">Targeted revision loop</div>
+      <div class="impact-copy">GMG reports allow the team to fix only the measured colour gap instead of restarting a blind 35x loop.</div>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <h2>5. Before vs after</h2>
+    <div class="section-meta">Simple version for non-technical stakeholders</div>
+  </div>
+
+  <div class="before-after">
+    <div class="state-card before">
+      <h3>Today: fragmented process</h3>
+      <div class="state-row">
+        <div class="state-icon">×</div>
+        <div><div class="state-main">Sales request starts informally</div><div class="state-sub">WhatsApp, email and phone calls create incomplete briefs.</div></div>
+      </div>
+      <div class="state-row">
+        <div class="state-icon">×</div>
+        <div><div class="state-main">SAP records cost monthly</div><div class="state-sub">Finance cannot see true cost per sample, SKU or client.</div></div>
+      </div>
+      <div class="state-row">
+        <div class="state-icon">×</div>
+        <div><div class="state-main">Client feedback is uncontrolled</div><div class="state-sub">Shade card approval depends on physical cards and informal comments.</div></div>
+      </div>
+    </div>
+
+    <div class="state-card after">
+      <h3>After SIP: connected process</h3>
+      <div class="state-row">
+        <div class="state-icon">✓</div>
+        <div><div class="state-main">Portal and CRM create one clean intake</div><div class="state-sub">Sales and production use the same digital brief.</div></div>
+      </div>
+      <div class="state-row">
+        <div class="state-icon">✓</div>
+        <div><div class="state-main">SAP captures cost by job</div><div class="state-sub">CFO sees material, labour, machine time and waste per sample.</div></div>
+      </div>
+      <div class="state-row">
+        <div class="state-icon">✓</div>
+        <div><div class="state-main">GMG and portal create objective approval</div><div class="state-sub">Delta-E evidence, timestamped sign-off and searchable shade repository.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-head" id="controls">
+    <h2>6. Controls needed before go-live</h2>
+    <div class="section-meta">Keeps the architecture practical and low-risk</div>
+  </div>
+
+  <div class="control-grid">
+    <div class="control-card">
+      <div class="control-icon">1</div>
+      <div class="control-title">SAP job ID rule</div>
+      <div class="control-copy">Every sample must receive one unique SAP job ID before production work starts.</div>
+    </div>
+    <div class="control-card">
+      <div class="control-icon">2</div>
+      <div class="control-title">Role-based access</div>
+      <div class="control-copy">Clients see only their portal records. Sales sees status. Finance controls cost dashboards.</div>
+    </div>
+    <div class="control-card">
+      <div class="control-icon">3</div>
+      <div class="control-title">Master data cleanup</div>
+      <div class="control-copy">Duplicate client records, especially large accounts, must be resolved before per-client reporting.</div>
+    </div>
+    <div class="control-card">
+      <div class="control-icon">4</div>
+      <div class="control-title">Audit trail</div>
+      <div class="control-copy">Every approval, rejection and production handoff needs a timestamp and named owner.</div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Cherat Packaging Limited · Sampling Intelligence Platform · Dashboard 4 of 4<br>
+    Source basis: CPL SIP strategy document sections on proposed architecture, component-to-stage mapping, future-state process map and implementation plan.
+  </div>
+</div>
+
+<script>
+  function focusLayer(layer) {
+    const svg = document.getElementById('arch-svg');
+    const buttons = document.querySelectorAll('.simple-nav button');
+    buttons.forEach(btn => btn.classList.remove('active'));
+    if (layer === 'all') {
+      svg.classList.remove('layer-fade');
+      document.getElementById('btn-all').classList.add('active');
+      return;
+    }
+    svg.classList.add('layer-fade');
+    document.querySelectorAll('.node-group, .flow-line, .arrow-text').forEach(el => el.classList.remove('focus'));
+    document.querySelectorAll('[data-layer]').forEach(el => {
+      const layers = (el.getAttribute('data-layer') || '').split(' ');
+      if (layers.includes(layer)) el.classList.add('focus');
+    });
+    document.querySelectorAll('.' + layer).forEach(el => el.classList.add('focus'));
+    const activeButton = Array.from(buttons).find(btn => btn.textContent.trim().toLowerCase() === layer);
+    if (activeButton) activeButton.classList.add('active');
+  }
+</script>
+
+</body>
+</html>
